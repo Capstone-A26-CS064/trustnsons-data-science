@@ -1,0 +1,56 @@
+order_id,batch,customer_name,size,color,quantity,unit_price,total_price
+ORD-001,Batch 1,Qonita,M,Unknown,1,150000,150000
+ORD-002,Batch 1,Graito,M,Unknown,1,150000,150000
+ORD-003,Batch 1,Graito2,M,Unknown,1,150000,150000
+ORD-004,Batch 1,Wafa,M,Unknown,1,150000,150000
+ORD-005,Batch 1,VALDO,M,Unknown,1,150000,150000
+ORD-006,Batch 1,Edo,M,Unknown,1,150000,150000
+ORD-007,Batch 1,Ama,M,Unknown,1,150000,150000
+ORD-008,Batch 1,Fikri,M,Unknown,1,150000,150000
+ORD-009,Batch 1,Dapa,L,Unknown,1,150000,150000
+ORD-010,Batch 1,Qonita2,L,Unknown,1,150000,150000
+ORD-011,Batch 1,Jibran,L,Unknown,1,150000,150000
+ORD-012,Batch 1,Bagas,L,Unknown,1,150000,150000
+ORD-013,Batch 1,Irul,L,Unknown,1,150000,150000
+ORD-014,Batch 1,VALDO,L,Unknown,1,150000,150000
+ORD-015,Batch 1,Call,L,Unknown,1,150000,150000
+ORD-016,Batch 1,Peri,XL,Unknown,1,150000,150000
+ORD-017,Batch 1,Zaki,XL,Unknown,1,150000,150000
+ORD-018,Batch 1,Capung,XL,Unknown,1,150000,150000
+ORD-019,Batch 1,Eman,XL,Unknown,1,150000,150000
+ORD-020,Batch 1,Dian,XL,Unknown,1,150000,150000
+ORD-021,Batch 1,Ajis,XL,Unknown,1,150000,150000
+ORD-022,Batch 2,Gayleng,S,Hitam,1,150000,150000
+ORD-023,Batch 2,Pia,S,Hitam,1,150000,150000
+ORD-024,Batch 2,Fikri cwenya ama,S,Putih,1,150000,150000
+ORD-025,Batch 2,Bedoel,M,Putih,1,150000,150000
+ORD-026,Batch 2,Iki,M,Putih,1,150000,150000
+ORD-027,Batch 2,Edo,M,Putih,1,150000,150000
+ORD-028,Batch 2,Cewe rehan,M,Hitam,1,150000,150000
+ORD-029,Batch 2,Arif,M,Hitam,1,150000,150000
+ORD-030,Batch 2,Ilham,L,Hitam,1,150000,150000
+ORD-031,Batch 2,Dep,L,Hitam,1,150000,150000
+ORD-032,Batch 2,Naafil,L,Hitam,1,150000,150000
+ORD-033,Batch 2,Eman,L,Putih,1,150000,150000
+ORD-034,Batch 2,Sby,L,Putih,1,150000,150000
+ORD-035,Batch 2,Osis,XL,Putih,1,150000,150000
+ORD-036,Batch 2,Rhedi,XL,Putih,1,150000,150000
+ORD-037,Batch 2,Jkt,XL,Hitam,1,150000,150000
+ORD-038,Batch 2,Rehan,XXL,Unknown,1,150000,150000
+ORD-039,Batch 3,Maya,S,Hitam,1,150000,150000
+ORD-040,Batch 3,Karim,S,Hitam,1,150000,150000
+ORD-041,Batch 3,Wahda,S,Hitam,1,150000,150000
+ORD-042,Batch 3,Fazlan,S,Navy,1,150000,150000
+ORD-043,Batch 3,Gayleng,S,Navy,1,150000,150000
+ORD-044,Batch 3,Bg Yudah,S,Navy,1,150000,150000
+ORD-045,Batch 3,Dapa,M,Hitam,1,150000,150000
+ORD-046,Batch 3,Rafhy,M,Hitam,1,150000,150000
+ORD-047,Batch 3,Dimas,M,Hitam,1,150000,150000
+ORD-048,Batch 3,Lena,M,Navy,1,150000,150000
+ORD-049,Batch 3,Enong,M,Navy,1,150000,150000
+ORD-050,Batch 3,Akmal,L,Hitam,1,150000,150000
+ORD-051,Batch 3,Rofi,L,Hitam,1,150000,150000
+ORD-052,Batch 3,Feri,L,Navy,1,150000,150000
+ORD-053,Batch 3,Devi,L,Navy,1,150000,150000
+ORD-054,Batch 3,Ridho,XL,Hitam,1,150000,150000
+ORD-055,Batch 3,David,XL,Hitam,1,150000,150000
