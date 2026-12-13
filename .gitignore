@@ -1,10 +1,26 @@
-/.venv/
+# Python & environment
+.venv/
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 
+# Secrets & local config
+.env
+.env.*
+.streamlit/secrets.toml
 
+# Local notes
 /report.md
 
+# Data internal mitra (jangan di-push ke GitHub)
+*.xlsx
+*.xls
 /data/raw/trustnsons_sales_batch_1_to_3.csv
-
+/data/raw/*sales*.csv
+/data/raw/*booking*.csv
+/data/raw/*penjualan*.csv
+/data/raw/*stok*.csv
+/data/raw/*tns*.csv
+/data/processed/*booking*.csv
+/data/processed/*sales*.csv
+/data/processed/*penjualan*.csv
