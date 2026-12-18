@@ -12,7 +12,6 @@ __pycache__/
 # Local notes
 /report.md
 
-# Data internal mitra (jangan di-push ke GitHub)
 *.xlsx
 *.xls
 /data/raw/trustnsons_sales_batch_1_to_3.csv
