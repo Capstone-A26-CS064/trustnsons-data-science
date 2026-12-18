@@ -31,18 +31,17 @@ trustnsons-data-science/
 │   │   ├── dataset_ukuran_tns.csv
 │   │   └── size_chart_tns.csv
 │   └── raw/
-│       ├── final_test.csv
-│       └── trustnsons_sales_batch_1_to_3.csv
+│       └── final_test.csv
 ├── notebooks/
 │   ├── persiapan_dataset.ipynb
 │   ├── eda_dataset_ukuran.ipynb
-│   └── 03_wrangling_booking_tns.ipynb
+│   └── analisis_booking_tns.ipynb
 ├── .gitignore
 ├── requirements.txt
 └── README.md
 ```
 
-Pengaturan `.gitignore` mengecualikan seluruh data internal dan berkas sensitif agar tidak ikut terunggah ke GitHub, termasuk data booking/penjualan mentah dan olahan per transaksi (`/data/raw/*sales*.csv`, `*booking*.csv`, `*penjualan*.csv`, `*stok*.csv`, `*tns*.csv`, serta file olahan transaksi di `/data/processed/`), berkas Excel (`*.xlsx`, `*.xls`), `.env`, `.env.*`, `.streamlit/secrets.toml`, `.venv/`, `__pycache__/`, dan `.ipynb_checkpoints/`.
+Pengaturan `.gitignore` mengecualikan seluruh data internal dan berkas sensitif agar tidak ikut terunggah ke GitHub, termasuk data booking/penjualan mentah dan olahan per transaksi (`/data/raw/*sales*.csv`, `*booking*.csv`, `*penjualan*.csv`, `*stok*.csv`, `*tns*.csv`, serta file olahan transaksi di `/data/processed/`), berkas Excel (`*.xlsx`, `*.xls`), `.env`, `.env.*`, `.streamlit/secrets.toml`, `.venv/`, `__pycache__/`, dan `.ipynb_checkpoints/`. Analisis data booking dijalankan secara lokal melalui `notebooks/analisis_booking_tns.ipynb`.
 
 ## Sumber Data, Privasi, dan Keterbatasan
 
@@ -63,7 +62,7 @@ Tabel acuan dimensi kemeja S–XL di `data/processed/size_chart_tns.csv` diambil
 
 ### 3. Data Primer Booking TNS Store
 
-Data operasional toko terbagi menjadi catatan booking Batch 1–3 sebanyak 73 baris (memiliki status pengambilan: 55 sudah diambil, 18 belum diambil) dan catatan stok Batch 4 sebanyak 29 baris (9 baris dipesan dan 20 baris berstatus `READY`, tanpa kolom status pengambilan sehingga dikecualikan dari analisis Pertanyaan 1.2).
+Data operasional toko (dianalisis di `notebooks/analisis_booking_tns.ipynb`) terbagi menjadi catatan booking Batch 1–3 sebanyak 73 baris (memiliki status pengambilan: 55 sudah diambil, 18 belum diambil) dan catatan stok Batch 4 sebanyak 29 baris (9 baris dipesan dan 20 baris berstatus `READY`, tanpa kolom status pengambilan sehingga dikecualikan dari analisis Pertanyaan 1.2).
 
 Aturan privasi dan penggunaan data mitra:
 
@@ -185,6 +184,7 @@ Untuk integrasi ke basis data web (misalnya PostgreSQL atau Neon):
 2. Pastikan `data/raw/final_test.csv` tersedia, lalu jalankan notebook secara berurutan menggunakan kernel `.venv`:
    - `notebooks/persiapan_dataset.ipynb` (menghasilkan `data/processed/dataset_ukuran_tns.csv` dan `data/processed/size_chart_tns.csv`).
    - `notebooks/eda_dataset_ukuran.ipynb` (eksplorasi statistik dan validasi batas akurasi).
+   - `notebooks/analisis_booking_tns.ipynb` (analisis pemesanan dan status pengambilan per batch menggunakan data internal lokal yang dikecualikan oleh `.gitignore`).
 
 3. Jalankan dasbor Streamlit secara lokal:
 
