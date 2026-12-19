@@ -24,8 +24,12 @@ Data internal pemesanan dipakai untuk membaca komposisi permintaan per ukuran da
 
 ```text
 trustnsons-data-science/
+├── api/
+│   ├── __init__.py
+│   ├── analytics.py          # Mesin perhitungan analitik penjualan per batch (Pandas)
+│   └── main.py               # FastAPI server: /health & POST /v1/dashboard/batch-analytics
 ├── dashboard/
-│   └── app.py
+│   └── app.py                # Prototipe Streamlit lokal (CSV)
 ├── data/
 │   ├── processed/
 │   │   ├── dataset_ukuran_tns.csv
@@ -35,8 +39,13 @@ trustnsons-data-science/
 ├── notebooks/
 │   ├── persiapan_dataset.ipynb
 │   ├── eda_dataset_ukuran.ipynb
-│   └── analisis_booking_tns.ipynb
+│   ├── analisis_booking_tns.ipynb
+│   └── evaluasi_model_ukuran.ipynb
+├── tests/
+│   └── test_analytics.py
+├── .env.example
 ├── .gitignore
+├── modal_app.py              # Deploy serverless FastAPI ke Modal
 ├── requirements.txt
 └── README.md
 ```
@@ -125,17 +134,19 @@ Berdasarkan hasil eksekusi `notebooks/eda_dataset_ukuran.ipynb` pada 88.157 bari
   - Usia hampir sama di seluruh ukuran: 31 tahun (`S`) -> 32 tahun (`M`) -> 32 tahun (`L`) -> 33 tahun (`XL`).
 - **Duplikat, konflik label, dan batas akurasi:** Terdapat 70.500 baris duplikat (79,97%) dan 1.605 kombinasi unik `(height, weight, size_tns)`. Sebanyak 442 dari 613 pasangan `(height, weight)` (99,55% baris) memiliki lebih dari satu label ukuran. Dengan satu tebakan per pasangan tinggi–berat, batas atas akurasi adalah 53,77%, sementara akurasi dasar jika selalu menebak `M` adalah 33,61% (ruang peningkatan 20,16 poin persentase).
 
-## Cara Penggunaan Data dan Dasbor
+## Cara Penggunaan Data, Evaluasi Model, dan Dasbor
 
-### 1. Memuat Dataset untuk Model Rekomendasi Ukuran
+### 1. Pembagian Data Anti-Leakage & Evaluasi Pengaruh Feature Engineering
 
-Gunakan cuplikan berikut sebagai titik awal pelatihan model klasifikasi `size_tns` agar pembagian data terstratifikasi dan imputasi `age` tidak membocorkan statistik data uji:
+Karena 79,97% baris pada `dataset_ukuran_tns.csv` adalah duplikat persis tanpa ID responden, pembagian data latih/uji **harus dilakukan per grup unik `(height, weight)`** (bukan `train_test_split` acak per baris) agar pasangan tinggi–berat yang identik tidak bocor antara data latih dan uji. Seluruh imputasi median `age` dan standardisasi juga dipasang **hanya pada data latih**:
 
 ```python
 import pandas as pd
 from sklearn.impute import SimpleImputer
-from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import GroupShuffleSplit
 from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
 size_df = pd.read_csv("data/processed/dataset_ukuran_tns.csv")
 size_chart = pd.read_csv("data/processed/size_chart_tns.csv")
@@ -143,33 +154,67 @@ size_chart = pd.read_csv("data/processed/size_chart_tns.csv")
 features = ["height", "weight", "age", "bmi"]
 X = size_df[features]
 y = size_df["size_tns"]
+groups = size_df["height"].astype(str) + "|" + size_df["weight"].astype(str)
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, stratify=y, random_state=42
-)
+splitter = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
+train_idx, test_idx = next(splitter.split(X, y, groups=groups))
+X_train, X_test = X.iloc[train_idx], X.iloc[test_idx]
+y_train, y_test = y.iloc[train_idx], y.iloc[test_idx]
 
-preprocessing = Pipeline([
+model = Pipeline([
     ("imputer", SimpleImputer(strategy="median")),
+    ("scaler", StandardScaler()),
+    ("clf", LogisticRegression(max_iter=500, class_weight="balanced")),
 ])
 ```
 
-Hal yang perlu diperhatikan saat melatih dan mengevaluasi model:
+Hasil eksperimen klasifikasi dan pengaruh *feature engineering* pada `notebooks/evaluasi_model_ukuran.ipynb` (490 grup latih / 123 grup uji, **0 pasangan bocor**):
 
-- Jangan melakukan imputasi `age` sebelum `train_test_split`, dan jangan menghapus baris duplikat (79,97%) dari `dataset_ukuran_tns.csv`.
-- Jadikan berat badan sebagai fitur utama karena korelasinya paling kuat dengan urutan ukuran (Spearman 0,698), sedangkan tinggi badan tidak memisahkan L dan XL.
-- Tetapkan ekspektasi akurasi realistis di antara akurasi dasar 33,61% (selalu menebak `M`) dan batas atas 53,77%. Jika skor uji jauh melampaui 53,77%, periksa kembali apakah terjadi *data leakage*.
-- Evaluasi model dengan F1-score per kelas selain akurasi total karena proporsi kelas tidak seimbang (33,61% vs 19,88%), dan ingat bahwa keberadaan 79,97% baris duplikat membuat kombinasi identik muncul di data latih sekaligus uji.
-- Untuk tampilan antarmuka pengguna, sajikan hasil prediksi sebagai saran ukuran beserta tabel `data/processed/size_chart_tns.csv`. Ketika probabilitas dua ukuran bersebelahan hampir sama, menampilkan dua opsi ukuran (misalnya `M` atau `L`) lebih membantu pembeli dibanding memaksakan satu tebakan.
+| Eksperimen Fitur | Model | Accuracy | Macro F1 | Top-2 Hit |
+| :--- | :--- | :---: | :---: | :---: |
+| **Set A:** Baseline (`height`, `weight`) | Multinomial Logistic Regression | 53,89% | 44,82% | 84,44% |
+| **Set A:** Baseline (`height`, `weight`) | Gaussian Naive Bayes | 49,59% | 42,64% | 82,87% |
+| **Set B:** +FE (`bmi`, `age`, `weight/height`) | Multinomial Logistic Regression | 55,18% | 51,13% | 85,02% |
+| **Set B:** +FE (`bmi`, `age`, `weight/height`) | Gaussian Naive Bayes | 54,07% | 52,69% | 84,68% |
+| **Set C:** +FE Polinomial & Interaksi | Multinomial Logistic Regression | 55,09% | 51,08% | 84,99% |
+| **Set D:** +Dimensi Baju (`lebar_dada_cm`, `panjang_baju_cm`, rasio, selisih XL dari `size_chart_tns.csv`) | Multinomial Logistic Regression | **82,33%** | **80,10%** | **99,00%** |
+| **Set D:** +Dimensi Baju (`lebar_dada_cm`, `panjang_baju_cm`, rasio, selisih XL dari `size_chart_tns.csv`) | Gaussian Naive Bayes | 81,55% | 80,06% | 99,10% |
 
-### 2. Integrasi Dasbor Analisis Bisnis ke Web
+Ringkasan temuan evaluasi:
 
-Berkas `dashboard/app.py` adalah prototipe analitik berbasis Streamlit yang dipisahkan dari halaman operasional admin toko. Saat dijalankan, dasbor mendukung pembacaan CSV lokal atau unggahan file `.csv` langsung melalui bilah samping (*sidebar*) untuk menghitung KPI per batch, distribusi ukuran, rasio belum diambil (jika kolom `status` tersedia), preferensi warna, dan tren antarbatch.
+- Penambahan fitur turunan tubuh (`bmi`, `age`, `weight/height`) menaikkan Macro F1 Logistic Regression sebesar **+6,31 poin** (44,82% → 51,13%), tetapi fitur polinomial tidak menambah performa lagi karena batas alami konflik label data publik.
+- Penambahan fitur domain dimensi kemeja (`lebar_dada_cm`, `panjang_baju_cm`) sesuai masukan Mentoring Advisor melonjakkan Akurasi menjadi **82,33%** dan Macro F1 **80,10%** (Top-2 Hit **99,00%**). Hasil ini dipakai bersama tim AI pada layanan produksi `trustnsons-ai-service` (lihat `trustnsons-ai-service/docs/model-rekomendasi-ukuran.md`, mencapai Akurasi 84,7% dengan `class_weight="balanced"`).
 
-Untuk integrasi ke basis data web (misalnya PostgreSQL atau Neon):
+### 2. API Dashboard Data Science ke Fullstack (`api/main.py` & `api/analytics.py`)
 
-- Gunakan koneksi *read-only* melalui `st.connection("postgresql", type="sql")` dengan kredensial disimpan di `.streamlit/secrets.toml` (sudah masuk `.gitignore`, jangan di-commit ke Git).
-- Pastikan hasil kueri atau ekspor CSV memenuhi kontrak kolom pada tabel kontrak skema di atas, terutama `batch` (format seperti `"Batch 1"`) dan `status` (`"Diambil"` / `"Belum Diambil"`) agar seluruh panel analitik aktif.
-- Jika dasbor disematkan ke halaman publik atau demo dengan parameter seperti `?embed=true`, pastikan sumber datanya hanya berupa data agregat tanpa kolom identitas pelanggan, atau data dummy yang ditandai `sumber_data = "dummy"`.
+Seluruh perhitungan analitik dashboard admin dan peringkat produk terlaris dikerjakan oleh modul Pandas di `api/analytics.py` dan diekspos melalui FastAPI di `api/main.py` (dokumentasi interaktif Swagger tersedia di `/docs`):
+
+- `GET /health` — cek status layanan dan versi Pandas (tanpa token).
+- `POST /v1/dashboard/batch-analytics` — dipanggil secara *server-to-server* oleh `trustnsons-backend` (`GET /api/v1/orders/dashboard`) menggunakan header `X-API-Key: <DS_API_KEY>`. Mendukung mode **`period_mode="batch"`** maupun **`period_mode="month"`**, filter `batch`/`month`/`sizes`/`colors`, KPI + delta antar periode, distribusi ukuran, rasio pesanan belum lunas, preferensi warna, kombinasi varian terendah, heatmap ukuran × warna, serta tren per batch dan per bulan.
+- `POST /v1/dashboard/best-sellers` — dipanggil oleh `trustnsons-backend` (`GET /api/v1/products/best-sellers`) untuk menghitung peringkat produk **"Terlaris Bulan Ini"** secara otomatis berdasarkan penjualan bulan berjalan (dengan fallback penjualan keseluruhan lalu produk aktif berstok) untuk ditampilkan di halaman depan toko.
+
+Menjalankan API secara lokal:
+
+```bash
+cp .env.example .env   # isi DS_API_KEY sama dengan di trustnsons-backend
+uvicorn api.main:app --reload --port 8001
+```
+
+Menjalankan unit test:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Deploy ke Modal:
+
+```bash
+modal deploy modal_app.py
+```
+
+### 3. Prototipe Dasbor Streamlit Lokal (`dashboard/app.py`)
+
+Berkas `dashboard/app.py` tetap tersedia sebagai prototipe analitik berbasis Streamlit untuk pembacaan CSV lokal atau unggahan file `.csv` langsung melalui bilah samping (*sidebar*).
 
 ## Cara Menjalankan Proyek di Lokal
 
@@ -185,6 +230,7 @@ Untuk integrasi ke basis data web (misalnya PostgreSQL atau Neon):
    - `notebooks/persiapan_dataset.ipynb` (menghasilkan `data/processed/dataset_ukuran_tns.csv` dan `data/processed/size_chart_tns.csv`).
    - `notebooks/eda_dataset_ukuran.ipynb` (eksplorasi statistik dan validasi batas akurasi).
    - `notebooks/analisis_booking_tns.ipynb` (analisis pemesanan dan status pengambilan per batch menggunakan data internal lokal yang dikecualikan oleh `.gitignore`).
+   - `notebooks/evaluasi_model_ukuran.ipynb` (pembagian data *group split* anti-leakage, pelatihan model klasifikasi, dan evaluasi pengaruh *feature engineering*).
 
 3. Jalankan dasbor Streamlit secara lokal:
 
